@@ -4,7 +4,9 @@ import ribbon from "../img/ribbon.png"
 export default function ResultsPage({ questions, participants, answers, scores }) {
 	const [index, setIndex] = useState(0)
 	const [revealed, setRevealed] = useState(false)
-	const momAnswers = answers["엄마"] || []
+	const answerRowsFor = (name) => answers.find((entry) => entry.participant === name)?.answers || []
+	const answerFor = (name, questionId) =>
+		answerRowsFor(name).find((entry) => String(entry.question_id) === String(questionId))?.answer?.trim() || ""
 	const scoreByParticipant = Object.fromEntries(
 		(scores || []).map((row) => [row.participant, Number(row.score) || 0]),
 	)
@@ -50,7 +52,7 @@ export default function ResultsPage({ questions, participants, answers, scores }
 	}
 
 	const question = questions[index]
-	const correct = momAnswers[index]?.trim() || ""
+	const correct = answerFor("엄마", question.id)
 	return (
 		<section className="results-layout">
 			<div className="section-title">
@@ -78,9 +80,9 @@ export default function ResultsPage({ questions, participants, answers, scores }
 							{participants.map((name) => (
 								<li className={name === "엄마" ? "mom-answer-row" : ""} key={name}>
 									<strong>{name}</strong>
-									<span>{answers[name]?.[index]?.trim() || "아직 답변하지 않았어요"}</span>
+									<span>{answerFor(name, question.id) || "아직 답변하지 않았어요"}</span>
 									{name === "엄마" && <small>기준 답변</small>}
-									{name !== "엄마" && correct && answers[name]?.[index]?.trim() === correct && (
+									{name !== "엄마" && correct && answerFor(name, question.id) === correct && (
 										<small className="matched-answer">정답 · 1점</small>
 									)}
 								</li>

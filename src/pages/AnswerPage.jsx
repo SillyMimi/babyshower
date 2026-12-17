@@ -1,17 +1,37 @@
 import { useEffect, useState } from "react"
 import ribbon from "../img/ribbon.png"
+
 export default function AnswerPage({ user, questions, answers, saving, onSave, onDone }) {
-	const [index, setIndex] = useState(0),
-		[draft, setDraft] = useState(answers[0] || ""),
-		q = questions[index]
-	useEffect(() => setDraft(answers[index] || ""), [index, answers])
-	async function next() {
+	const [index, setIndex] = useState(0)
+	const [drafts, setDrafts] = useState(answers)
+	const [draft, setDraft] = useState(answers[0] || "")
+	const q = questions[index]
+
+	useEffect(() => {
+		setDrafts(answers)
+		setDraft(answers[0] || "")
+	}, [answers])
+
+	function next() {
 		if (!draft.trim()) return
-		const ok = await onSave(draft.trim(), index)
-		if (!ok) return
-		if (index < questions.length - 1) setIndex(index + 1)
-		else onDone()
+		const updatedDrafts = [...drafts]
+		updatedDrafts[index] = draft.trim()
+		setDrafts(updatedDrafts)
+
+		if (index < questions.length - 1) {
+			setIndex(index + 1)
+			setDraft(updatedDrafts[index + 1] || "")
+			return
+		}
+
+		void saveAll(updatedDrafts)
 	}
+
+	async function saveAll(updatedDrafts) {
+		const saved = await onSave(updatedDrafts)
+		if (saved) onDone()
+	}
+
 	return (
 		<section className="game-layout">
 			<div className="section-title">
@@ -85,17 +105,27 @@ export default function AnswerPage({ user, questions, answers, saving, onSave, o
 					</div>
 				)}
 				<div className="mom-footer">
-					<span className="save-note">작성한 답변은 모두가 볼 수 있어요 💕</span>
+					<span className="save-note">마지막 문항에서 답변을 한 번에 저장해요 💕</span>
 					<button
 						className="pill-button pink-button next-button"
 						disabled={!draft.trim() || saving}
 						onClick={next}
 					>
-						{saving ? "저장 중…" : index === questions.length - 1 ? "저장 완료" : "저장하고 다음"} →
+						{saving ? "저장 중…" : index === questions.length - 1 ? "저장 완료" : "다음 문제"} →
 					</button>
 				</div>
 				{index > 0 && (
-					<button className="previous-link" onClick={() => setIndex(index - 1)}>
+					<button
+						className="previous-link"
+						disabled={saving}
+						onClick={() => {
+							const updatedDrafts = [...drafts]
+							updatedDrafts[index] = draft
+							setDrafts(updatedDrafts)
+							setIndex(index - 1)
+							setDraft(updatedDrafts[index - 1] || "")
+						}}
+					>
 						← 이전 문제
 					</button>
 				)}

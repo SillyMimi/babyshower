@@ -46,6 +46,7 @@
 	margin: 7px 0 16px;
 	font-size: 20px;
 	line-height: 1.45;
+	word-break: keep-all;
 }
 .result-card ul {
 	list-style: none;

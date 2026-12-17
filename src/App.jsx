@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { loadAllAnswers, loadQuizScores, saveAnswer } from "./lib/answers"
+import { loadAllAnswers, loadQuizScores, saveAnswers } from "./lib/answers"
 import { loadQuestions } from "./lib/questions"
 import { getSignedInParticipant, signInParticipant, signOutParticipant, supabase } from "./lib/supabase"
 import { participants } from "./data/participants"
@@ -8,14 +8,17 @@ import HomePage from "./pages/HomePage"
 import AnswerPage from "./pages/AnswerPage"
 import ResultsPage from "./pages/ResultsPage"
 
-const blankAnswers = (questions) =>
-  Object.fromEntries(participants.map((name) => [name, questions.map(() => "")]))
-
+const answerDraftsFor = (answerGroups, participant, questions) => {
+  const participantAnswers = answerGroups.find((entry) => entry.participant === participant)?.answers || []
+  return questions.map((question) =>
+    participantAnswers.find((entry) => String(entry.question_id) === String(question.id))?.answer || "",
+  )
+}
 export default function App() {
   const [page, setPage] = useState("users")
   const [user, setUser] = useState("")
   const [questions, setQuestions] = useState([])
-  const [answers, setAnswers] = useState({})
+  const [answers, setAnswers] = useState([])
   const [scores, setScores] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -23,7 +26,7 @@ export default function App() {
 
   async function loadParticipantData(participant) {
     const loadedQuestions = await loadQuestions()
-    const loadedAnswers = await loadAllAnswers(loadedQuestions)
+    const loadedAnswers = await loadAllAnswers()
     setQuestions(loadedQuestions)
     setAnswers(loadedAnswers)
   }
@@ -39,7 +42,7 @@ export default function App() {
         const participant = await getSignedInParticipant()
         if (participant) {
           const loadedQuestions = await loadQuestions()
-          const loadedAnswers = await loadAllAnswers(loadedQuestions)
+          const loadedAnswers = await loadAllAnswers()
           if (active) {
             setQuestions(loadedQuestions)
             setAnswers(loadedAnswers)
@@ -74,17 +77,25 @@ export default function App() {
     }
   }
 
-  async function handleSave(answer, index) {
-    const question = questions[index]
-    if (!question) return false
+  async function handleSaveAll(draftAnswers) {
+    if (draftAnswers.length !== questions.length || draftAnswers.some((answer) => !answer.trim())) {
+      setError("모든 질문에 답변을 작성해주세요.")
+      return false
+    }
     setSaving(true)
     setError("")
     try {
-      await saveAnswer(user, question.id, answer)
-      setAnswers((current) => ({
-        ...current,
-        [user]: current[user].map((value, i) => (i === index ? answer : value)),
-      }))
+      await saveAnswers(user, questions, draftAnswers)
+      setAnswers((current) => [
+        ...current.filter((entry) => entry.participant !== user),
+        {
+          participant: user,
+          answers: questions.map((question, index) => ({
+            question_id: Number(question.id),
+            answer: draftAnswers[index],
+          })),
+        },
+      ])
       return true
     } catch {
       setError("답변 저장에 실패했어요. 연결을 확인해주세요.")
@@ -98,7 +109,7 @@ export default function App() {
     setLoading(true)
     setError("")
     try {
-      const [loadedAnswers, loadedScores] = await Promise.all([loadAllAnswers(questions), loadQuizScores()])
+      const [loadedAnswers, loadedScores] = await Promise.all([loadAllAnswers(), loadQuizScores()])
       setAnswers(loadedAnswers)
       setScores(loadedScores)
       setPage("results")
@@ -113,7 +124,7 @@ export default function App() {
     await signOutParticipant()
     setUser("")
     setQuestions([])
-    setAnswers({})
+    setAnswers([])
     setPage("users")
     setError("")
   }
@@ -144,8 +155,8 @@ export default function App() {
         <HomePage user={user} onAnswer={() => setPage("answer")} onResults={showResults} />
       )}
       {!loading && page === "answer" && (
-        <AnswerPage user={user} questions={questions} answers={answers[user] || []}
-          saving={saving} onSave={handleSave} onDone={() => setPage("home")} />
+        <AnswerPage user={user} questions={questions} answers={answerDraftsFor(answers, user, questions)}
+          saving={saving} onSave={handleSaveAll} onDone={() => setPage("home")} />
       )}
       {!loading && page === "results" && (
         <ResultsPage questions={questions} participants={participants} answers={answers} scores={scores} />

@@ -534,6 +534,10 @@ textarea:focus-visible {
 .ox-choices .ox-option {
 	cursor: pointer;
 }
+.ox-choices legend {
+	margin-bottom: 15px;
+	text-align: center;
+}
 .ox-option input {
 	position: absolute;
 	width: 1px;
@@ -598,6 +602,7 @@ textarea:focus-visible {
 		400 23px/1.45 "Pinkfong Baby Shark",
 		sans-serif;
 	margin: 0;
+	word-break: keep-all;
 }
 .answer-input-wrap {
 	min-height: 150px;
