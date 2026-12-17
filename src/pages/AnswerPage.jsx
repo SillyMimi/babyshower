@@ -15,7 +15,6 @@ export default function AnswerPage({ user, questions, answers, saving, onSave, o
 	return (
 		<section className="game-layout">
 			<div className="section-title">
-				<img className="section-ribbon" src={ribbon} alt="" />
 				<div>
 					<p>{user}님의 답변</p>
 					<h1>답변 작성하기</h1>

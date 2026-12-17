@@ -1,21 +1,32 @@
 import { useEffect, useState } from "react"
-import { loadAllAnswers, migrateLocalAnswers, saveAnswer } from "./lib/answers"
+import { loadAllAnswers, loadQuizScores, saveAnswer } from "./lib/answers"
+import { loadQuestions } from "./lib/questions"
 import { getSignedInParticipant, signInParticipant, signOutParticipant, supabase } from "./lib/supabase"
-import { participants, questions } from "./data/questions"
+import { participants } from "./data/participants"
 import UserSelectPage from "./pages/UserSelectPage"
 import HomePage from "./pages/HomePage"
 import AnswerPage from "./pages/AnswerPage"
 import ResultsPage from "./pages/ResultsPage"
 
-const blankAnswers = () => Object.fromEntries(participants.map((name) => [name, questions.map(() => "")]))
+const blankAnswers = (questions) =>
+  Object.fromEntries(participants.map((name) => [name, questions.map(() => "")]))
 
 export default function App() {
   const [page, setPage] = useState("users")
   const [user, setUser] = useState("")
-  const [answers, setAnswers] = useState(blankAnswers)
+  const [questions, setQuestions] = useState([])
+  const [answers, setAnswers] = useState({})
+  const [scores, setScores] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+
+  async function loadParticipantData(participant) {
+    const loadedQuestions = await loadQuestions()
+    const loadedAnswers = await loadAllAnswers(loadedQuestions)
+    setQuestions(loadedQuestions)
+    setAnswers(loadedAnswers)
+  }
 
   useEffect(() => {
     let active = true
@@ -27,16 +38,17 @@ export default function App() {
       try {
         const participant = await getSignedInParticipant()
         if (participant) {
-          await migrateLocalAnswers(participant)
-          const latestAnswers = await loadAllAnswers()
+          const loadedQuestions = await loadQuestions()
+          const loadedAnswers = await loadAllAnswers(loadedQuestions)
           if (active) {
+            setQuestions(loadedQuestions)
+            setAnswers(loadedAnswers)
             setUser(participant)
-            setAnswers(latestAnswers)
             setPage("home")
           }
         }
       } catch {
-        if (active) setError("로그인 정보를 확인하지 못했어요. 다시 로그인해주세요.")
+        if (active) setError("로그인 정보 또는 질문 목록을 확인하지 못했어요.")
       } finally {
         if (active) setLoading(false)
       }
@@ -50,8 +62,7 @@ export default function App() {
     setError("")
     try {
       const signedInName = await signInParticipant(participant, password)
-      await migrateLocalAnswers(signedInName)
-      setAnswers(await loadAllAnswers())
+      await loadParticipantData(signedInName)
       setUser(signedInName)
       setPage("home")
       return true
@@ -64,35 +75,45 @@ export default function App() {
   }
 
   async function handleSave(answer, index) {
+    const question = questions[index]
+    if (!question) return false
     setSaving(true)
     setError("")
     try {
-      await saveAnswer(user, index, answer)
+      await saveAnswer(user, question.id, answer)
       setAnswers((current) => ({
-        ...current, [user]: current[user].map((value, i) => i === index ? answer : value),
+        ...current,
+        [user]: current[user].map((value, i) => (i === index ? answer : value)),
       }))
       return true
     } catch {
       setError("답변 저장에 실패했어요. 연결을 확인해주세요.")
       return false
-    } finally { setSaving(false) }
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function showResults() {
     setLoading(true)
     setError("")
     try {
-      setAnswers(await loadAllAnswers())
+      const [loadedAnswers, loadedScores] = await Promise.all([loadAllAnswers(questions), loadQuizScores()])
+      setAnswers(loadedAnswers)
+      setScores(loadedScores)
       setPage("results")
     } catch {
       setError("답변을 불러오지 못했어요. 연결을 확인해주세요.")
-    } finally { setLoading(false) }
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleLogout() {
     await signOutParticipant()
     setUser("")
-    setAnswers(blankAnswers())
+    setQuestions([])
+    setAnswers({})
     setPage("users")
     setError("")
   }
@@ -105,7 +126,9 @@ export default function App() {
   return (
     <main className="page-shell">
       <header className="site-header">
-        <button className="wordmark" onClick={() => setPage(user ? "home" : "users")}>♡ BABY SHOWER QUIZ</button>
+        <button className="wordmark" onClick={() => setPage(user ? "home" : "users")}>
+          ♡ BABY SHOWER QUIZ
+        </button>
         {user && page === "home" ? (
           <button className="back-button" onClick={handleLogout}>로그아웃 · {user}</button>
         ) : user && page !== "users" ? (
@@ -125,8 +148,9 @@ export default function App() {
           saving={saving} onSave={handleSave} onDone={() => setPage("home")} />
       )}
       {!loading && page === "results" && (
-        <ResultsPage questions={questions} participants={participants} answers={answers} />
+        <ResultsPage questions={questions} participants={participants} answers={answers} scores={scores} />
       )}
     </main>
   )
 }
+

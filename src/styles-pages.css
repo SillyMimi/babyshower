@@ -188,7 +188,7 @@
 .score-value small {
 	color: #b38a87;
 	font-size: 14px;
-	font-weight: 400;
+	font-weight: 300;
 }
 @media (max-width: 760px) {
 	.result-answers li {
@@ -205,5 +205,84 @@
 	}
 	.score-list li {
 		padding: 14px;
+	}
+}
+
+.participant-login {
+	display: grid;
+	gap: 9px;
+	width: min(360px, 100%);
+	margin: 0 auto;
+	text-align: left;
+}
+.participant-login label {
+	margin: 4px 2px 0;
+	color: #95625f;
+	font-size: 15px;
+}
+.participant-login select,
+.participant-login input {
+	width: 100%;
+	min-height: 54px;
+	padding: 0 16px;
+	border: 1.5px solid #f1cdd3;
+	border-radius: 15px;
+	background-color: #fffdfb;
+	box-shadow: 0 4px 12px rgba(186, 111, 126, 0.08);
+	color: #79473f;
+	font: inherit;
+	font-size: 16px;
+	transition:
+		border-color 0.15s ease,
+		box-shadow 0.15s ease,
+		background-color 0.15s ease;
+}
+.participant-login select {
+	appearance: none;
+	padding-right: 42px;
+	background-image:
+		linear-gradient(45deg, transparent 50%, #c06d7c 50%), linear-gradient(135deg, #c06d7c 50%, transparent 50%);
+	background-position:
+		calc(100% - 19px) 23px,
+		calc(100% - 13px) 23px;
+	background-size: 6px 6px;
+	background-repeat: no-repeat;
+}
+.participant-login input::placeholder {
+	color: #c7a8ac;
+}
+.participant-login select:focus-visible,
+.participant-login input:focus-visible {
+	border-color: #e8899e;
+	outline: 3px solid rgba(216, 169, 223, 0.35);
+	outline-offset: 2px;
+	box-shadow: 0 5px 16px rgba(216, 130, 153, 0.16);
+}
+.participant-login .pill-button {
+	width: 100%;
+	min-height: 58px;
+	margin-top: 8px;
+	font-size: 18px;
+}
+.participant-login .pill-button:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+	transform: none;
+}
+.login-setup-note {
+	max-width: 360px;
+	margin: 14px auto 0;
+	color: #a77c81;
+	font-size: 13px;
+	line-height: 1.6;
+}
+@media (max-width: 760px) {
+	.participant-login {
+		width: min(360px, 100%);
+		gap: 8px;
+	}
+	.participant-login select,
+	.participant-login input {
+		min-height: 50px;
 	}
 }

@@ -1,19 +1,16 @@
 # Baby Shower Quiz
 
-React + Vite 베이비샤워 퀴즈입니다. 참여자는 이름을 선택하고 비밀번호로 인증합니다. 답변은 Supabase에 저장되어 로그인한 참여자가 기기를 바꿔도 이어서 볼 수 있습니다.
+React + Vite 베이비샤워 퀴즈입니다. 참여자는 이름과 비밀번호로 인증합니다. 질문과 답변은 Supabase에서 불러오고, 답변은 질문 ID에 연결되어 기기를 바꿔도 이어서 볼 수 있습니다.
 
-## Supabase 최초 설정
+## Supabase 설정
 
-1. Supabase 프로젝트를 만들고 URL과 anon key를 .env.local에 설정합니다. .env.example을 복사해 사용하세요.
-2. Supabase Dashboard의 Authentication > Users에서 다음 다섯 계정을 만듭니다. 이메일 확인은 자동 확인으로 하고, 각 참여자가 사용할 비밀번호를 지정합니다.
-   - 엄마: baby-mom@example.com
-   - 아빠: baby-dad@example.com
-   - 혜림: baby-hyerim@example.com
-   - 진서: baby-jinseo@example.com
-   - 지원: baby-jiwon@example.com
-3. 계정을 만든 뒤 SQL Editor에서 supabase/schema.sql을 실행합니다. 사용자 ID와 이름 연결 및 답변 권한이 설정됩니다.
-4. 로컬 개발 서버를 다시 시작하거나 배포 환경 변수에 URL과 anon key를 등록하고 재배포합니다.
+1. Supabase 프로젝트 URL과 공개용 anon 또는 publishable key를 `.env.local`에 설정합니다. `.env.example`을 복사해 사용하세요.
+2. Supabase Dashboard의 Authentication > Users에서 참여자 계정을 만들고 비밀번호를 지정합니다.
+3. SQL Editor에서 `supabase/schema.sql`을 실행합니다.
+4. SQL Editor에서 `supabase/questions.sql`을 실행합니다. 이 파일은 질문 28개를 Supabase에 추가하고 기존 답변을 질문 ID로 연결합니다.
+5. SQL Editor에서 `supabase/quiz_scores.sql`을 실행해 점수 뷰를 만듭니다. 답변하지 않은 참여자도 0점으로 포함됩니다.
+6. 앱을 다시 빌드하거나 배포합니다.
 
-로그인 화면에는 이메일을 표시하지 않고 참여자 이름과 비밀번호만 받습니다. 각 참여자는 본인 계정 비밀번호로 로그인합니다. 기존 브라우저의 저장 답변은 해당 참여자로 로그인할 때 한 번 서버로 옮기며, 이미 서버에 있는 답변은 덮어쓰지 않습니다.
+질문은 Supabase의 Table Editor > questions에서 관리합니다. position은 화면에 나오는 순서, type은 choice / ox / text, choices는 JSON 배열입니다. 질문을 숨기려면 active를 false로 설정하세요. 기존 응답과 점수 연결을 보존하려면 질문 행을 삭제하지 말고 active를 false로 바꾸세요.
 
-참여자는 정답 공개와 점수 계산을 위해 모든 참여자의 답변을 읽을 수 있고, 본인 답변만 추가하거나 수정할 수 있습니다. 비밀번호는 코드나 공개 저장소에 넣지 마세요.
+참여자는 모든 질문과 답변을 읽고 본인 답변만 추가하거나 수정할 수 있습니다. 답변은 Supabase 서버에서만 불러오고 저장합니다. 비밀번호나 secret/service_role 키를 앱 코드에 넣지 마세요.

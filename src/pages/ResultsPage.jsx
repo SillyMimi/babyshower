@@ -1,20 +1,16 @@
 import { useState } from "react"
 import ribbon from "../img/ribbon.png"
 
-export default function ResultsPage({ questions, participants, answers }) {
+export default function ResultsPage({ questions, participants, answers, scores }) {
 	const [index, setIndex] = useState(0)
 	const [revealed, setRevealed] = useState(false)
 	const momAnswers = answers["엄마"] || []
+	const scoreByParticipant = Object.fromEntries(
+		(scores || []).map((row) => [row.participant, Number(row.score) || 0]),
+	)
 	const scoreRows = participants
 		.filter((name) => name !== "엄마")
-		.map((name) => ({
-			name,
-			score: questions.reduce((total, _, questionIndex) => {
-				const correct = momAnswers[questionIndex]?.trim()
-				const given = answers[name]?.[questionIndex]?.trim()
-				return total + (correct && given && correct === given ? 1 : 0)
-			}, 0),
-		}))
+		.map((name) => ({ name, score: scoreByParticipant[name] ?? 0 }))
 		.sort((a, b) => b.score - a.score)
 
 	if (index === questions.length) {
